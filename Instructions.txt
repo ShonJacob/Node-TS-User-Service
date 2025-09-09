@@ -1,0 +1,21 @@
+    docker run --name mysqlDEV -p 3306:3306 -e MYSQL_ROOT_PASSWORD=devpass -e MYSQL_DATABASE=testdb_dev -d mysql
+
+    docker run --name mysqlTEST -p 3307:3307 -e MYSQL_ROOT_PASSWORD=testpass -e MYSQL_DATABASE=testdb_test -d mysql
+
+npx typeorm-ts-node-commonjs migration:run --dataSource src/config/database.ts
+
+//to revert and rerun
+
+npx typeorm-ts-node-commonjs migration:revert --dataSource src/config/database.ts
+
+
+# Generate migration
+npx typeorm migration:generate -n AddNewFieldToUser
+
+npx typeorm migration:create src/migrations/CreateRoleTable --dataSource src/config/database.ts
+npx typeorm migration:generate src/migrations/CreateRoleTable --dataSource src/config/database.ts
+
+
+const users = await userRepository.find({
+  relations: ["cards"], //alternative to eager fetching
+});

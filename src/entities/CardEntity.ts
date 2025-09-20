@@ -15,6 +15,6 @@ export class Card {
   @Column({ type: "decimal", precision: 20, scale: 2, default: 0 })
   limit!: string; // Use string to avoid precision loss
 
-  @ManyToOne(() => User, (user) => user.cards)
+  @ManyToOne(() => User, (user) => user.cards, { onDelete: "CASCADE" })
   user!: User;
 }

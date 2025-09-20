@@ -33,7 +33,11 @@ import { UserResponseDTO } from "../models/user/UserResponseDTO";
  *               $ref: '#/components/schemas/ErrorResponse'
  *
  */
-export const createUser = async (req: Request, res: Response) => {
+export const createUser = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
   const userDto = Object.assign(new CreateUserDto(), req.body);
   const errors = await validate(userDto);
   if (errors.length > 0) {
@@ -132,7 +136,11 @@ export const getUsers = async (
  *               $ref: '#/components/schemas/ErrorResponse'
  *
  */
-export const getUserById = async (req: Request, res: Response) => {
+export const getUserById = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
   try {
     const userId = Number(req.params.id); // 👈 take from path params
 
@@ -145,18 +153,46 @@ export const getUserById = async (req: Request, res: Response) => {
     const user = await userService.getUserById(userId);
     res.status(200).json(user);
   } catch (error) {
-    console.error("Error fetching user:", error);
+    next(error);
+  }
+};
+
+/**
+ * @swagger
+ * /users/:id:
+ *   delete:
+ *     summary: Delete user by ID
+ *     description: Returns empty body with 204, else error
+ *     responses:
+ *       204:
+ *         description: {}
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *
+ */
+export const deleteUser = async (req: Request, res: Response) => {
+  try {
+    const userId = Number(req.params.id); // 👈 take from path params
+
+    if (isNaN(userId)) {
+      return res
+        .status(400)
+        .json(new ErrorResponse("Invalid user id", "id must be a number"));
+    }
+    await userService.deleteUser(Number(req.params.id));
+    res.status(204).send();
+  } catch (error) {
+    console.error("Error deleting user:", error);
 
     const errorResponse = new ErrorResponse(
-      "Failed to fetch user",
+      "Failed to delete user",
       error instanceof Error ? error.message : String(error)
     );
 
     res.status(500).json(errorResponse);
   }
-};
-
-export const deleteUser = async (req: Request, res: Response) => {
-  await userService.deleteUser(Number(req.params.id));
-  res.status(204).send();
 };

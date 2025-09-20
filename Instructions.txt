@@ -19,3 +19,51 @@ npx typeorm migration:generate src/migrations/CreateRoleTable --dataSource src/c
 const users = await userRepository.find({
   relations: ["cards"], //alternative to eager fetching
 });
+
+//to initialize script for jest
+npx ts-jest config:init
+
+
+
+//debugging
+Uses ts-node-dev → like nodemon but for TS.
+
+//testing
+describe is a Jest block that groups related tests.
+mockResolvedValue(...) means when the function is called, it will return a Promise that resolves to this object.
+request(app) → Supertest wraps your Express app in memory.
+userService.createUser is a mock function (because you did jest.mock("../src/services/userService")).
+toHaveBeenCalledWith checks what arguments the mock was called with.
+It does not call the function itself — it just inspects the mock after your code runs.
+.toHaveBeenCalledWith(...) → asserts that the controller called the service correctly.
+test.each([
+  [1, "John"],
+  [2, "Alice"],
+])("should fetch user by id %i", async (userId, name) => {
+  (userService.getUserById as jest.Mock).mockResolvedValue({ id: userId, name });
+
+  const res = await request(app).get(`/users/${userId}`);
+
+  expect(res.status).toBe(200);
+  expect(res.body).toEqual({ id: userId, name });
+  expect(userService.getUserById).toHaveBeenCalledWith(userId);
+});
+This allows you to pass multiple inputs to the same test.
+
+npx jest tests/unitTests/userController.test.ts --runInBand
+
+
+
+
+//typeorm
+By default, TypeORM creates a foreign key with ON DELETE SET NULL for ManyToOne relations. 
+That’s why when the user is deleted, the userUserId in card becomes NULL.
+Now it makes sense — the cascade: true on ManyToMany only cascades operations to the related entities themselves, not the join table rows when deleting a user.
+That’s a common misunderstanding in TypeORM.
+cascade: true → if you save/delete the Role entity itself, the cascade applies.
+Deleting the User does NOT automatically remove entries in the join table unless you do it explicitly.
+
+
+
+//git 
+git add . -- ':!./.gitignore'

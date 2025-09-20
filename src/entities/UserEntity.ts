@@ -35,7 +35,7 @@ export class User {
   @Column({ length: 15, unique: true })
   eid!: string;
 
-  @ManyToMany(() => Role, { eager: true }) // auto-fetch roles
+  @ManyToMany(() => Role, { eager: true, cascade: true }) // auto-fetch roles, cascade delete role join table
   @JoinTable({
     name: "user_roles", // join table name
     joinColumn: { name: "user_id", referencedColumnName: "userId" },

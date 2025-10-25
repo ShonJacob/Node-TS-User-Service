@@ -1,0 +1,60 @@
+services:
+  consul:
+    image: hashicorp/consul:1.19
+    container_name: consul-server
+    ports:
+      - "8500:8500" # Web UI & HTTP API
+      - "8600:8600/udp" # DNS interface
+    command: agent -server -ui -node=consul-server -bootstrap-expect=1 -client=0.0.0.0
+    networks:
+      - backend
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASS}
+      MYSQL_DATABASE: ${DB_NAME}
+    ports:
+      - "3306:${DB_PORT}"
+    healthcheck:
+      test:
+        ["CMD-SHELL", "mysqladmin ping -h localhost -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    volumes:
+      - mysql-data-dev:/var/lib/mysql
+    networks:
+      - backend
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:${APP_PORT}"
+    env_file:
+      - .env.development
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD-SHELL", "curl -f http://localhost:${APP_PORT}/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
+    networks:
+      - backend
+    # command: ["./wait-for-db.sh", "db", "3306", "npm", "run", "dev"] will override the one in DockerFile CMD
+
+volumes:
+  mysql-data-dev:
+
+networks:
+  backend:
+    driver: bridge

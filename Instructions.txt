@@ -1,6 +1,6 @@
     docker run --name mysqlDEV -p 3306:3306 -e MYSQL_ROOT_PASSWORD=devpass -e MYSQL_DATABASE=testdb_dev -d mysql
 
-    docker run --name mysqlTEST -p 3307:3307 -e MYSQL_ROOT_PASSWORD=testpass -e MYSQL_DATABASE=testdb_test -d mysql
+    docker run --name mysqlTEST -p 3307:3306 -e MYSQL_ROOT_PASSWORD=testpass -e MYSQL_DATABASE=testdb_test -d mysql
 
 npx typeorm-ts-node-commonjs migration:run --dataSource src/config/database.ts
 
@@ -67,3 +67,48 @@ Deleting the User does NOT automatically remove entries in the join table unless
 
 //git 
 git add . -- ':!./.gitignore'
+
+
+//docker
+docker build -t my-node-app .
+docker run -p 3000:3000 my-node-app
+
+npm run build
+docker-compose up --build
+
+Docker Compose tries to substitute ${APP_PORT} at the time of starting services, not inside the container.
+
+If .env.development isn’t loaded by Compose, ${APP_PORT} is empty → warning The "APP_PORT" variable is not set.
+
+That’s why --env-file .env.development is needed if your env file is not named .env.
+
+# Development
+docker compose --env-file .env.development -f docker-compose.dev.yml -p myapp_dev up --build -d
+
+# Test
+docker compose --env-file .env.test -f docker-compose.test.yml -p myapp_test up --build -d
+
+# Production (build image first)
+docker build -t mynodeapp:latest -f Dockerfile .
+docker compose --env-file .env.production -f docker-compose.prod.yml -p myapp_prod up -d
+
+
+//already added dockerfile script
+docker exec -it myapp_prod-app-1 npm run migration:run
+
+
+production usually uses images instead of build
+services:
+  app:
+    image: mynodeapp:latest   # pre-built
+    env_file:
+      - .env.production
+
+
+//to stop and remove
+docker compose --env-file .env.development -f docker-compose.dev.yml -p myapp_dev down --volumes
+docker compose --env-file .env.test -f docker-compose.test.yml -p myapp_test down --volumes
+docker compose --env-file .env.production -f docker-compose.prod.yml -p myapp_prod down --volumes
+
+
+Production will not create tables by default, we need to run migration

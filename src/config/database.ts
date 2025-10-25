@@ -11,8 +11,14 @@ const envFile = path.resolve(
 dotenv.config({ path: envFile });
 
 // Optional: log to check
+console.log("NODE_ENV =", process.env.NODE_ENV);
 console.log("DB_USER =", process.env.DB_USER);
 console.log("DB_NAME =", process.env.DB_NAME);
+
+// Set synchronize: true only in dev or test
+const isDevOrTest = ["development", "test"].includes(
+  process.env.NODE_ENV || ""
+);
 
 export const AppDataSource = new DataSource({
   type: "mysql",
@@ -21,7 +27,7 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USER,
   password: process.env.DB_PASS,
   database: process.env.DB_NAME,
-  synchronize: true, // auto-create tables in dev, set to false during migration
+  synchronize: isDevOrTest, // ✅ true only in dev/test // auto-create tables in dev, set to false during migration
   logging: false,
   entities: [path.join(__dirname, "../entities/*.{ts,js}")],
   migrations: ["src/migrations/*.ts"],

@@ -22,6 +22,9 @@ app.use("/api-docs", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
 
 app.use("/users", userRoutes);
 
+//Healthcheck API
+app.get("/health", (req, res) => res.send("OK"));
+
 //global exception handler
 app.use(globalExceptionHandler);
 

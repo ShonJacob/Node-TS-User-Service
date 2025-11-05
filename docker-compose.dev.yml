@@ -11,6 +11,8 @@ services:
   db:
     image: mysql:8.0
     restart: always
+    env_file:
+      - .env.development
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASS}
       MYSQL_DATABASE: ${DB_NAME}
@@ -18,7 +20,10 @@ services:
       - "3306:${DB_PORT}"
     healthcheck:
       test:
-        ["CMD-SHELL", "mysqladmin ping -h localhost -p$${MYSQL_ROOT_PASSWORD}"]
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -uroot -p${DB_PASS} || exit 1",
+        ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -46,11 +51,11 @@ services:
       timeout: 3s
       retries: 5
     volumes:
-      - .:/usr/src/app
+      - ./src:/usr/src/app/src:cached
+      - ./package.json:/usr/src/app/package.json
       - /usr/src/app/node_modules
     networks:
       - backend
-    # command: ["./wait-for-db.sh", "db", "3306", "npm", "run", "dev"] will override the one in DockerFile CMD
 
 volumes:
   mysql-data-dev:
